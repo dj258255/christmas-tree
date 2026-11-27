@@ -92,6 +92,7 @@
   // ════════════════════════════════════════════════════════════════
   const qs = new URLSearchParams(location.search);
   const FAMILY = (qs.get('family') || '').trim().slice(0, 12);     // 가족 버전에서 부르는 이름 (엄마, 아빠, 할머니 …)
+  const NAME = (qs.get('name') || '').trim().slice(0, 12);         // 가족 버전에서 덧붙이는 성함 (선택). 주소에만 담기고 코드에는 남지 않는다
   const TO = FAMILY || (qs.get('to') || '').trim().slice(0, 12);
   const FROM = (qs.get('from') || '범수').trim().slice(0, 12);
 
@@ -126,28 +127,27 @@ tree.light_up()
 
 print("메리 크리스마스,", you)`;
 
-  const CODE_FAMILY = `# christmas.py · ${TO}에게
+  // 가족 버전은 코드가 아니라 편지를 한 글자씩 써 내려가고, 그 글자들이 트리가 된다
+  const CODE_FAMILY = `${NAME ? `사랑하는 ${TO}, ${NAME} 님께` : `사랑하는 ${TO}에게`}
 
-home = "언제든 돌아갈 따뜻한 곳"
-thanks = []
+올해도 크리스마스가 왔어.
+밖은 이렇게 추운데
+우리 집은 늘 따뜻했지.
 
-def our_years():
-    for day in every_day:
-        thanks.append("${TO} 고마워")
-    return len(thanks)  # 다 셀 수 없음
+그게 다 ${TO} 덕분이라는 걸
+이제는 알아.
 
-tree = grow(our_years())
-tree.light_up()
+${TO} 고마워.
+${TO} 사랑해.
 
-print("${TO} 사랑해")
-print("메리 크리스마스")`;
+메리 크리스마스.`;
 
   const LETTER_FAMILY = [     // 가족 버전의 마지막 글
-    '코드 한 줄 한 줄이 모여 트리가 된 것처럼',
-    '함께한 하루하루가 모여',
-    '지금의 내가 됐어.',
+    '불빛 하나하나에',
+    '고마운 마음을 담았어.',
     '',
-    '늘 고맙고, 많이 사랑해.',
+    '올겨울도 아프지 말고',
+    '오래오래 내 곁에 있어 줘.',
   ];
 
   const LETTER_LOVE = [       // 편지 버전의 마지막 글. 빈 줄('')은 문단 간격
@@ -212,7 +212,9 @@ print("메리 크리스마스")`;
     TYPE_END = t;
   })();
 
-  const CMD = 'python christmas.py';
+  const CMD = FAMILY ? '마음을 담아 보냅니다' : 'python christmas.py';   // 가족 버전은 실행 명령 대신 편지를 부치는 한 줄
+  const ED_LABEL = FAMILY ? '크리스마스 편지' : 'christmas.py';
+  if (FAMILY) document.title = '메리 크리스마스';
   const cmdTimes = [];
   let ct = TYPE_END + 0.6;
   for (let i = 0; i < CMD.length; i++) { cmdTimes.push(ct); ct += (0.05 + rng() * 0.04) / TYPE_SPEED; }
@@ -440,7 +442,7 @@ print("메리 크리스마스")`;
   // 글꼴이 내려온 뒤에 재야 조판이 맞는다. 쓰일 글자를 알려 줘서 필요한 조각만 받는다
   const GARLAND_TEXT = 'Merry Christmas · ';
   const FLOOR_TEXT = 'We wish you a merry Christmas · and a happy new year · ';
-  const allText = CODE + LETTER.join('') + TO + FROM + '에게드림';
+  const allText = CODE + LETTER.join('') + TO + FROM + '에게드림' + (FAMILY ? CMD + ED_LABEL + NAME + '님께' : '');
   if (document.fonts && document.fonts.load) {
     await Promise.race([
       Promise.all([
@@ -460,14 +462,18 @@ print("메리 크리스마스")`;
   {
     const re = /(#[^\n]*)|("(?:\\.|[^"\\])*")|(\d+(?:\.\d+)?)|([A-Za-z_]\w*)|(\s+)|(.)/gy;
     let m;
-    while ((m = re.exec(CODE))) {
+    if (FAMILY) {                                  // 편지: 낱말마다 색을 돌려 쓴다. 이름은 금빛, 고마워·사랑해는 붉은빛
+      const wre = /(\S+)|(\s+)/gy, cycle = ['kw', 'id', 'kw', 'id', 'kw', 'str'];
+      let wi = 0;
+      while ((m = wre.exec(CODE))) tokens.push({ text: m[0], cls: m[2] ? 'ws' : m[0].includes(TO) || (NAME && m[0].includes(NAME)) ? 'str' : /사랑|고마/.test(m[0]) ? 'num' : cycle[wi++ % cycle.length], index: m.index });
+    } else while ((m = re.exec(CODE))) {
       const cls = m[1] ? 'com' : m[2] ? 'str' : m[3] ? 'num' : m[4] ? (KEYWORDS.has(m[4]) ? 'kw' : 'id') : m[5] ? 'ws' : 'pun';
       tokens.push({ text: m[0], cls, index: m.index });
     }
   }
   const SYN = { com: MUTED, str: GOLD, num: ROSE, kw: MINT, id: CREAM, pun: '#aab8ad' };
   const syn = new Array(CODE.length).fill(CREAM);
-  for (const tk of tokens) if (tk.cls !== 'ws') for (let i = 0; i < tk.text.length; i++) syn[tk.index + i] = SYN[tk.cls];
+  for (const tk of tokens) if (tk.cls !== 'ws') for (let i = 0; i < tk.text.length; i++) syn[tk.index + i] = FAMILY ? (tk.text.includes(TO) || (NAME && tk.text.includes(NAME)) ? GOLD : CREAM) : SYN[tk.cls];   // 편지지 위에서는 이름만 금빛
 
   // ── 글자 아틀라스: 쓰이는 글자를 한 장의 텍스처에 모아 둔다 ──────────
   const ATLAS = 2048, CELL = 128, GLYPH_PX = 88, GRID = ATLAS / CELL, QUAD = CELL / GLYPH_PX;
@@ -1739,12 +1745,13 @@ print("메리 크리스마스")`;
   // ── 2D 겹: 코드 에디터와 마지막 글 ─────────────────────────────────
   const ui = $('ui'), ctx = ui.getContext('2d');
   let base = 1;                                   // 논리 좌표 → 실제 픽셀 배율
-  const E = { font: 22, lh: 38, gutter: 62, head: 58 };
+  const E = { font: FAMILY ? 23 : 22, lh: FAMILY ? 40 : 38, gutter: 62, head: 58 };
+  const ED_FACE = FAMILY ? SERIF_KO : MONO;       // 가족 버전의 편지는 바탕체로 쓴다
   let L = null, ED = null, LT = null;
 
   // 코드 조판: Pretext가 줄 폭에 맞춰 접어 준다 (좁은 화면에서도 글씨를 줄이지 않는다)
   function layoutEditor(wrapW) {
-    const font = `400 ${E.font}px ${MONO}`;
+    const font = `400 ${E.font}px ${ED_FACE}`;
     ctx.font = font;
     const pos = new Array(CODE.length + 1), lineRow = [];
     let row = 0, i0 = 0;
@@ -1845,7 +1852,8 @@ print("메리 크리스마스")`;
 
     ctx.font = `400 13px ${MONO}`; ctx.textAlign = 'left';
     ctx.fillStyle = MUTED;
-    ctx.fillText('christmas.py', E.gutter, 14);
+    if (FAMILY) ctx.font = `400 14px ${SERIF_KO}`;
+    ctx.fillText(ED_LABEL, E.gutter, 14);
     ctx.fillStyle = 'rgba(241,231,208,0.14)';
     ctx.fillRect(E.gutter, 34, 555, 1);
 
@@ -1861,9 +1869,9 @@ print("메리 크리스마스")`;
 
     ctx.font = `400 13px ${MONO}`; ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(134,152,142,0.55)';
-    for (let i = 0; i <= curLine && i < lineRow.length; i++) ctx.fillText(String(i + 1), E.gutter - 26, ly(lineRow[i]) + 1);
+    if (!FAMILY) for (let i = 0; i <= curLine && i < lineRow.length; i++) ctx.fillText(String(i + 1), E.gutter - 26, ly(lineRow[i]) + 1);   // 편지에는 줄 번호가 없다
 
-    ctx.font = `400 ${E.font}px ${MONO}`; ctx.textAlign = 'left';
+    ctx.font = `400 ${E.font}px ${ED_FACE}`; ctx.textAlign = 'left';
     for (let i = 0; i < n; i++) {
       const c = chars[i];
       if (c.ch === ' ' || c.ch === '\n') continue;
@@ -1882,8 +1890,8 @@ print("메리 크리스마스")`;
     if (t > CMD_START - 0.6) {
       const ty = E.head + rows * E.lh + 40;
       ctx.globalAlpha = alpha * clamp((t - (CMD_START - 0.6)) / 0.4);
-      ctx.font = `400 ${E.font - 3}px ${MONO}`; ctx.textAlign = 'left';
-      ctx.fillStyle = GOLD; ctx.fillText('$', E.gutter, ty);
+      ctx.font = `400 ${E.font - 3}px ${ED_FACE}`; ctx.textAlign = 'left';
+      ctx.fillStyle = GOLD; ctx.fillText(FAMILY ? '✦' : '$', E.gutter, ty);
       let cn = 0;
       while (cn < cmdTimes.length && cmdTimes[cn] <= t) cn++;
       ctx.fillStyle = CREAM; ctx.fillText(CMD.slice(0, cn), E.gutter + 24, ty);
