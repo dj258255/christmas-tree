@@ -433,7 +433,7 @@ ${TO} 사랑해.
   const MONO = '"JetBrains Mono","Nanum Gothic Coding","D2Coding",Menlo,monospace';
   const SERIF_KO = '"Gowun Batang","Apple SD Gothic Neo","Malgun Gothic",serif';
   const HAND_KO = '"Nanum Pen Script","Gowun Batang","Apple SD Gothic Neo",serif';   // 가족 버전의 손글씨
-  const LETTER_FACE = FAMILY ? HAND_KO : SERIF_KO, HS = FAMILY ? 1.36 : 1;              // 손글씨는 같은 크기에서 작게 보여 키워 쓴다
+  const LETTER_FACE = FAMILY ? HAND_KO : SERIF_KO, HS = FAMILY ? 1.75 : 1, LH = FAMILY ? 58 : 46;              // 손글씨는 같은 크기에서 작게 보여 키워 쓴다
   const SERIF_EN = '"Cormorant Garamond","Gowun Batang",Georgia,serif';
   const PINK = !!TO && !FAMILY;                   // 편지 버전은 트리가 핑크빛으로 물든다. 가족 버전은 기본 버전의 초록·빨강·금빛 그대로
   const CREAM = '#f1e7d0', MUTED = '#86988e', GOLD = '#d9b871', MINT = PINK ? '#f2a9c0' : '#8fd3b0', ROSE = '#d98890', BG = '#07100d';
@@ -1749,7 +1749,7 @@ ${TO} 사랑해.
   // ── 2D 겹: 코드 에디터와 마지막 글 ─────────────────────────────────
   const ui = $('ui'), ctx = ui.getContext('2d');
   let base = 1;                                   // 논리 좌표 → 실제 픽셀 배율
-  const E = { font: FAMILY ? 32 : 22, lh: FAMILY ? 43 : 38, gutter: 62, head: 58 };
+  const E = { font: FAMILY ? 42 : 22, lh: FAMILY ? 54 : 38, gutter: 62, head: 58 };
   const ED_FACE = FAMILY ? HAND_KO : MONO;        // 가족 버전의 편지는 손글씨로 쓴다
   let L = null, ED = null, LT = null;
 
@@ -1792,7 +1792,7 @@ ${TO} 사랑해.
   }
   function layoutLetter(maxW) {
     const body = [];
-    for (const l of LETTER) { if (l) for (const row of balanced(l, `400 ${25 * HS}px ${LETTER_FACE}`, maxW, 46)) body.push(row); else body.push(''); }
+    for (const l of LETTER) { if (l) for (const row of balanced(l, `400 ${25 * HS}px ${LETTER_FACE}`, maxW, LH)) body.push(row); else body.push(''); }
     const titleW = measureNaturalWidth(prepare('Merry Christmas', `italic 400 104px ${SERIF_EN}`));
     return { body, titleScale: Math.min(1, maxW / titleW) };
   }
@@ -1803,18 +1803,18 @@ ${TO} 사랑해.
     const scale = portrait ? sw / 1080 : sh / 1080, W = sw / scale, H = sh / scale;
     let tree, tree2;
     if (!portrait) {
-      const x = Math.max(70, W * 0.085);
+      const x = Math.max(70, W * (FAMILY ? 0.125 : 0.085)), edX = FAMILY ? x - E.gutter + 8 : x;   // 가족 편지는 조금 더 오른쪽에. 줄 번호 자리가 없으니 그만큼 당겨 마지막 글과 왼쪽 끝을 맞춘다
       ED = layoutEditor(Math.max(380, W * 0.4 - E.gutter));
       LT = layoutLetter(Math.max(420, W * 0.36));
-      L = { W, H, portrait, ed: { x, y: H / 2 - ED.height / 2, k: 1 }, letter: { x, cy: H / 2, k: 1, align: 'left' } };
+      L = { W, H, portrait, ed: { x: edX, y: H / 2 - ED.height / 2, k: 1 }, letter: { x, cy: H / 2, k: 1, align: 'left' } };
       tree = tree2 = { cx: 0.67, cy: 0.515, fh: 0.86, fw: 0.56 };
     } else {
-      const k = H > 2100 ? 1.5 : 1.3, edY = 120 + (H - 1800) * 0.08, bottom = H * 0.93;
-      ED = layoutEditor((W - 84 - 56) / k - E.gutter);
-      LT = layoutLetter((W - 150) / 1.4);
+      const k = FAMILY ? 1.45 : H > 2100 ? 1.8 : 1.55, LK = FAMILY ? 1.5 : 1.75, edY = 120 + (H - 1800) * 0.08, bottom = H * 0.93;   // 휴대폰에서는 글자를 크게: k는 타이핑 글, LK는 마지막 글
+      ED = layoutEditor((W - 84 - 80) / k - E.gutter);
+      LT = layoutLetter((W - 110) / LK);
       const box = (top) => { const span = Math.max(H * 0.4, bottom - top); return { cx: 0.5, cy: (bottom - span / 2) / H, fh: span / H, fw: 1.12 }; };
-      const letterH = letterHeight() * 1.4, letterTop = 150 + (H - 1800) * 0.1;
-      L = { W, H, portrait, ed: { x: 84, y: edY, k }, letter: { x: W / 2, cy: letterTop + letterH / 2, k: 1.4, align: 'center' } };
+      const letterH = letterHeight() * LK, letterTop = 150 + (H - 1800) * 0.1;
+      L = { W, H, portrait, ed: { x: 84, y: edY, k }, letter: { x: W / 2, cy: letterTop + letterH / 2, k: LK, align: 'center' } };
       tree = box(edY + ED.height * k + 10);          // 코드 아래
       tree2 = box(letterTop + letterH + 10);         // 코드가 사라진 뒤에는 글 아래까지 크게
     }
@@ -1843,7 +1843,7 @@ ${TO} 사랑해.
     camera.lookAt(0, 5.6, 0);
     camera.setViewOffset(sw, sh, -(mix('cx') - 0.5) * sw, -(mix('cy') - 0.5) * sh, sw, sh);   // 트리를 화면 한쪽으로 옮긴다
   }
-  const letterHeight = () => 110 + 44 + (TO ? 58 + LT.body.reduce((h, l) => h + (l ? 46 : 22), 0) + 64 : 54);
+  const letterHeight = () => 110 + 44 + (TO ? 58 + LT.body.reduce((h, l) => h + (l ? LH : 22), 0) + 64 : 54);
   window.addEventListener('resize', fit);
 
   function drawEditor(t, alpha) {
@@ -1856,8 +1856,8 @@ ${TO} 사랑해.
 
     ctx.font = `400 13px ${MONO}`; ctx.textAlign = 'left';
     ctx.fillStyle = MUTED;
-    if (FAMILY) ctx.font = `400 19px ${HAND_KO}`;
-    ctx.fillText(ED_LABEL, E.gutter, 14);
+    if (FAMILY) ctx.font = `400 36px ${HAND_KO}`;
+    ctx.fillText(ED_LABEL, E.gutter, FAMILY ? 8 : 14);
     ctx.fillStyle = 'rgba(241,231,208,0.14)';
     ctx.fillRect(E.gutter, 34, 555, 1);
 
@@ -1898,10 +1898,10 @@ ${TO} 사랑해.
       ctx.fillStyle = GOLD; ctx.fillText(FAMILY ? '✦' : '$', E.gutter, ty);
       let cn = 0;
       while (cn < cmdTimes.length && cmdTimes[cn] <= t) cn++;
-      ctx.fillStyle = CREAM; ctx.fillText(CMD.slice(0, cn), E.gutter + (FAMILY ? 36 : 24), ty);
+      ctx.fillStyle = CREAM; ctx.fillText(CMD.slice(0, cn), E.gutter + (FAMILY ? 46 : 24), ty);
       if (t < CMD_ENTER) {
         const idle = t - (cn ? cmdTimes[cn - 1] : CMD_START - 0.3);
-        if (idle < 0.3 || idle % 1.1 < 0.6) ctx.fillRect(E.gutter + (FAMILY ? 36 : 24) + ctx.measureText(CMD.slice(0, cn)).width + 2, ty - 11, 1.5, 22);
+        if (idle < 0.3 || idle % 1.1 < 0.6) ctx.fillRect(E.gutter + (FAMILY ? 46 : 24) + ctx.measureText(CMD.slice(0, cn)).width + 2, ty - 11, 1.5, 22);
       }
     }
     ctx.restore();
@@ -1970,9 +1970,9 @@ ${TO} 사랑해.
       appear += 1.6; y += h * k;
     };
     line(`${TO}에게`, `${FAMILY ? 400 : 700} ${24 * k * HS}px ${LETTER_FACE}`, GOLD, 58);
-    for (const l of lines) { if (l) line(l, `400 ${25 * k * HS}px ${LETTER_FACE}`, CREAM, 46); else y += 22 * k; }
+    for (const l of lines) { if (l) line(l, `400 ${25 * k * HS}px ${LETTER_FACE}`, CREAM, LH); else y += 22 * k; }
     y += 18 * k;
-    if (FROM) line(`${FROM} 드림`, `400 ${20 * k * HS}px ${LETTER_FACE}`, MUTED, 46);
+    if (FROM) line(`${FROM} 드림`, `400 ${20 * k * HS}px ${LETTER_FACE}`, MUTED, LH);
     ctx.globalAlpha = 1;
   }
 
