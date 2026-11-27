@@ -88,10 +88,11 @@
   import { prepare, prepareWithSegments, layout, layoutWithLines, layoutNextLineRange, materializeLineRange, measureNaturalWidth } from 'pretext';
 
   // ════════════════════════════════════════════════════════════════
-  // 0. 내용: 주소에 ?to=이름 이 붙으면 편지 버전, 없으면 기본 버전
+  // 0. 내용: 주소에 ?to=이름 이 붙으면 편지 버전, ?family=엄마 처럼 붙으면 가족 버전, 없으면 기본 버전
   // ════════════════════════════════════════════════════════════════
   const qs = new URLSearchParams(location.search);
-  const TO = (qs.get('to') || '').trim().slice(0, 12);
+  const FAMILY = (qs.get('family') || '').trim().slice(0, 12);     // 가족 버전에서 부르는 이름 (엄마, 아빠, 할머니 …)
+  const TO = FAMILY || (qs.get('to') || '').trim().slice(0, 12);
   const FROM = (qs.get('from') || '범수').trim().slice(0, 12);
 
   const CODE_PLAIN = `# christmas.py
@@ -125,7 +126,31 @@ tree.light_up()
 
 print("메리 크리스마스,", you)`;
 
-  const LETTER = [            // 편지 버전의 마지막 글. 빈 줄('')은 문단 간격
+  const CODE_FAMILY = `# christmas.py · ${TO}에게
+
+home = "언제든 돌아갈 따뜻한 곳"
+thanks = []
+
+def our_years():
+    for day in every_day:
+        thanks.append("${TO} 고마워")
+    return len(thanks)  # 다 셀 수 없음
+
+tree = grow(our_years())
+tree.light_up()
+
+print("${TO} 사랑해")
+print("메리 크리스마스")`;
+
+  const LETTER_FAMILY = [     // 가족 버전의 마지막 글
+    '코드 한 줄 한 줄이 모여 트리가 된 것처럼',
+    '함께한 하루하루가 모여',
+    '지금의 내가 됐어.',
+    '',
+    '늘 고맙고, 많이 사랑해.',
+  ];
+
+  const LETTER_LOVE = [       // 편지 버전의 마지막 글. 빈 줄('')은 문단 간격
     '코드 한 줄 한 줄이 모여 트리가 된 것처럼',
     '너와 보낸 하루하루가 모여',
     '나의 가장 따뜻한 겨울이 됐어.',
@@ -133,7 +158,8 @@ print("메리 크리스마스,", you)`;
     '올해도 내 곁에 있어 줘서 고마워.',
   ];
 
-  const CODE = TO ? CODE_LETTER : CODE_PLAIN;
+  const LETTER = FAMILY ? LETTER_FAMILY : LETTER_LOVE;
+  const CODE = FAMILY ? CODE_FAMILY : TO ? CODE_LETTER : CODE_PLAIN;
 
   // ════════════════════════════════════════════════════════════════
   // 1. 시각표: 무엇이 언제 일어나는가
@@ -151,6 +177,7 @@ print("메리 크리스마스,", you)`;
   // 타이핑 시각: 간격에 편차를 두고 줄바꿈과 새 문단 앞에서 쉰다
   const rng = mulberry32(1225);
   const START = 1.6;
+  const TYPE_SPEED = 2;                           // 타이핑 빠르기 (1 = 처음 속도). 세 버전 모두에 적용된다
   const chars = [];
   let LINE_COUNT, TYPE_END;
   (function buildTyping() {
@@ -163,7 +190,7 @@ print("메리 크리스마스,", you)`;
         let pause = 0.16 + rng() * 0.12;
         if (CODE[i + 1] === '\n') pause = 0.1 + rng() * 0.05;
         else if (col === 0) pause = 0.4 + rng() * 0.3;
-        t += pause; line++; col = 0; lineStart = true;
+        t += pause / TYPE_SPEED; line++; col = 0; lineStart = true;
         continue;
       }
       if (ch === ' ' && lineStart) {            // 자동 들여쓰기: 키 입력이 아니다
@@ -179,7 +206,7 @@ print("메리 크리스마스,", you)`;
       if (w === 2) d *= 1.7;                     // 한글 한 글자는 여러 타
       if (',:)'.includes(ch)) d += 0.03;
       if (rng() < 0.06) d += 0.12 + rng() * 0.2;
-      t += d;
+      t += d / TYPE_SPEED;
     }
     LINE_COUNT = line + 1;
     TYPE_END = t;
@@ -187,8 +214,8 @@ print("메리 크리스마스,", you)`;
 
   const CMD = 'python christmas.py';
   const cmdTimes = [];
-  let ct = TYPE_END + 0.9;
-  for (let i = 0; i < CMD.length; i++) { cmdTimes.push(ct); ct += 0.05 + rng() * 0.04; }
+  let ct = TYPE_END + 0.6;
+  for (let i = 0; i < CMD.length; i++) { cmdTimes.push(ct); ct += (0.05 + rng() * 0.04) / TYPE_SPEED; }
   const CMD_START = cmdTimes[0], CMD_ENTER = ct + 0.35;
   const WAVE = 1.8;                               // 불빛이 밑에서 꼭대기까지 올라가는 시간
   const RUN = CMD_ENTER + 0.15, STAR_T = RUN + WAVE, MUSIC_START = RUN + WAVE + 0.9;
@@ -403,7 +430,7 @@ print("메리 크리스마스,", you)`;
   const MONO = '"JetBrains Mono","Nanum Gothic Coding","D2Coding",Menlo,monospace';
   const SERIF_KO = '"Gowun Batang","Apple SD Gothic Neo","Malgun Gothic",serif';
   const SERIF_EN = '"Cormorant Garamond","Gowun Batang",Georgia,serif';
-  const PINK = !!TO;                              // 편지 버전은 트리가 핑크빛으로 물든다
+  const PINK = !!TO && !FAMILY;                   // 편지 버전은 트리가 핑크빛으로 물든다. 가족 버전은 기본 버전의 초록·빨강·금빛 그대로
   const CREAM = '#f1e7d0', MUTED = '#86988e', GOLD = '#d9b871', MINT = PINK ? '#f2a9c0' : '#8fd3b0', ROSE = '#d98890', BG = '#07100d';
 
   function clamp(v, a = 0, b = 1) { return Math.min(b, Math.max(a, v)); }
@@ -639,7 +666,7 @@ print("메리 크리스마스,", you)`;
     }
     // 선물 상자: 몸통, 살짝 더 큰 뚜껑, 십자로 두른 리본, 위에 묶은 매듭. 포장지 무늬는 상자마다 다른 글자로 찍는다
     const BC = PINK ? { r: '#ee6f9f', g: '#d04a80', i: '#f6e9da', y: '#f9a8c4' } : { r: '#d0405a', g: '#3aa878', i: '#f6e9da', y: '#e2b866' };
-    const BOXES = [], bx = mulberry32(909), tones = [BC.r, BC.g, BC.i, BC.y, BC.r, BC.i, BC.g], PATTERNS = PINK ? ['♥', '+', '•', 'x', '~', 'o'] : ['+', '•', 'x', '/', '~', 'o'], WORDS = PINK ? ['love', 'you', 'dear', 'xoxo', 'mine', 'kiss'] : ['gift', 'joy', 'noel', 'xmas', 'merry', 'star'];
+    const BOXES = [], bx = mulberry32(909), tones = [BC.r, BC.g, BC.i, BC.y, BC.r, BC.i, BC.g], PATTERNS = PINK ? ['♥', '+', '•', 'x', '~', 'o'] : ['+', '•', 'x', '/', '~', 'o'], WORDS = PINK ? ['love', 'you', 'dear', 'xoxo', 'mine', 'kiss'] : FAMILY ? ['love', 'home', 'thanks', 'hug', 'warm', 'joy'] : ['gift', 'joy', 'noel', 'xmas', 'merry', 'star'];
     for (let k = 0; k < 7; k++) {                     // 안쪽 줄: 큰 상자. 그 위에 작은 상자를 얹고, 몇 개는 한 단 더 올린다
       const a = (k / 7) * Math.PI * 2 + 0.5 + (bx() - 0.5) * 0.2, r = 3.35 + bx() * 0.3, s = 1.05 + bx() * 0.4;
       BOXES.push([a, r, s, tones[k], 0]);
