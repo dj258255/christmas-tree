@@ -7,7 +7,7 @@
 <title>christmas.py</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400;1,500&family=Gowun+Batang:wght@400;700&family=JetBrains+Mono:wght@400;500&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400;1,500&family=Gowun+Batang:wght@400;700&family=JetBrains+Mono:wght@400;500&family=Nanum+Gothic+Coding:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <style>
   /* 색: 짙은 솔잎색 바탕 + 에메랄드, 아이보리, 앤티크 골드. 버건디는 아주 조금만 */
   :root { --bg: #07100d; --cream: #f1e7d0; --muted: #86988e; --gold: #d9b871; --mono: "JetBrains Mono", "Nanum Gothic Coding", Menlo, monospace; }
@@ -431,6 +431,8 @@ ${TO} 사랑해.
   // ════════════════════════════════════════════════════════════════
   const MONO = '"JetBrains Mono","Nanum Gothic Coding","D2Coding",Menlo,monospace';
   const SERIF_KO = '"Gowun Batang","Apple SD Gothic Neo","Malgun Gothic",serif';
+  const HAND_KO = '"Nanum Pen Script","Gowun Batang","Apple SD Gothic Neo",serif';   // 가족 버전의 손글씨
+  const LETTER_FACE = FAMILY ? HAND_KO : SERIF_KO, HS = FAMILY ? 1.36 : 1;              // 손글씨는 같은 크기에서 작게 보여 키워 쓴다
   const SERIF_EN = '"Cormorant Garamond","Gowun Batang",Georgia,serif';
   const PINK = !!TO && !FAMILY;                   // 편지 버전은 트리가 핑크빛으로 물든다. 가족 버전은 기본 버전의 초록·빨강·금빛 그대로
   const CREAM = '#f1e7d0', MUTED = '#86988e', GOLD = '#d9b871', MINT = PINK ? '#f2a9c0' : '#8fd3b0', ROSE = '#d98890', BG = '#07100d';
@@ -448,6 +450,7 @@ ${TO} 사랑해.
       Promise.all([
         document.fonts.load('400 22px "JetBrains Mono"', allText), document.fonts.load('500 22px "JetBrains Mono"', allText),
         document.fonts.load('400 22px "Nanum Gothic Coding"', allText), document.fonts.load('700 22px "Nanum Gothic Coding"', allText),
+        FAMILY ? document.fonts.load('400 30px "Nanum Pen Script"', allText) : null,
         document.fonts.load('400 25px "Gowun Batang"', allText), document.fonts.load('700 24px "Gowun Batang"', allText),
         document.fonts.load('italic 400 104px "Cormorant Garamond"', GARLAND_TEXT + FLOOR_TEXT),
         document.fonts.load('italic 500 88px "Cormorant Garamond"', GARLAND_TEXT + FLOOR_TEXT),
@@ -1745,8 +1748,8 @@ ${TO} 사랑해.
   // ── 2D 겹: 코드 에디터와 마지막 글 ─────────────────────────────────
   const ui = $('ui'), ctx = ui.getContext('2d');
   let base = 1;                                   // 논리 좌표 → 실제 픽셀 배율
-  const E = { font: FAMILY ? 23 : 22, lh: FAMILY ? 40 : 38, gutter: 62, head: 58 };
-  const ED_FACE = FAMILY ? SERIF_KO : MONO;       // 가족 버전의 편지는 바탕체로 쓴다
+  const E = { font: FAMILY ? 32 : 22, lh: FAMILY ? 43 : 38, gutter: 62, head: 58 };
+  const ED_FACE = FAMILY ? HAND_KO : MONO;        // 가족 버전의 편지는 손글씨로 쓴다
   let L = null, ED = null, LT = null;
 
   // 코드 조판: Pretext가 줄 폭에 맞춰 접어 준다 (좁은 화면에서도 글씨를 줄이지 않는다)
@@ -1788,7 +1791,7 @@ ${TO} 사랑해.
   }
   function layoutLetter(maxW) {
     const body = [];
-    for (const l of LETTER) { if (l) for (const row of balanced(l, `400 25px ${SERIF_KO}`, maxW, 46)) body.push(row); else body.push(''); }
+    for (const l of LETTER) { if (l) for (const row of balanced(l, `400 ${25 * HS}px ${LETTER_FACE}`, maxW, 46)) body.push(row); else body.push(''); }
     const titleW = measureNaturalWidth(prepare('Merry Christmas', `italic 400 104px ${SERIF_EN}`));
     return { body, titleScale: Math.min(1, maxW / titleW) };
   }
@@ -1852,7 +1855,7 @@ ${TO} 사랑해.
 
     ctx.font = `400 13px ${MONO}`; ctx.textAlign = 'left';
     ctx.fillStyle = MUTED;
-    if (FAMILY) ctx.font = `400 14px ${SERIF_KO}`;
+    if (FAMILY) ctx.font = `400 19px ${HAND_KO}`;
     ctx.fillText(ED_LABEL, E.gutter, 14);
     ctx.fillStyle = 'rgba(241,231,208,0.14)';
     ctx.fillRect(E.gutter, 34, 555, 1);
@@ -1894,10 +1897,10 @@ ${TO} 사랑해.
       ctx.fillStyle = GOLD; ctx.fillText(FAMILY ? '✦' : '$', E.gutter, ty);
       let cn = 0;
       while (cn < cmdTimes.length && cmdTimes[cn] <= t) cn++;
-      ctx.fillStyle = CREAM; ctx.fillText(CMD.slice(0, cn), E.gutter + 24, ty);
+      ctx.fillStyle = CREAM; ctx.fillText(CMD.slice(0, cn), E.gutter + (FAMILY ? 36 : 24), ty);
       if (t < CMD_ENTER) {
         const idle = t - (cn ? cmdTimes[cn - 1] : CMD_START - 0.3);
-        if (idle < 0.3 || idle % 1.1 < 0.6) ctx.fillRect(E.gutter + 24 + ctx.measureText(CMD.slice(0, cn)).width + 2, ty - 11, 1.5, 22);
+        if (idle < 0.3 || idle % 1.1 < 0.6) ctx.fillRect(E.gutter + (FAMILY ? 36 : 24) + ctx.measureText(CMD.slice(0, cn)).width + 2, ty - 11, 1.5, 22);
       }
     }
     ctx.restore();
@@ -1965,10 +1968,10 @@ ${TO} 사랑해.
       if (a > 0) { ctx.globalAlpha = a; ctx.font = font; ctx.fillStyle = color; ctx.fillText(text, x, y + (h * k) / 2 + rise(a)); }
       appear += 1.6; y += h * k;
     };
-    line(`${TO}에게`, `700 ${24 * k}px ${SERIF_KO}`, GOLD, 58);
-    for (const l of lines) { if (l) line(l, `400 ${25 * k}px ${SERIF_KO}`, CREAM, 46); else y += 22 * k; }
+    line(`${TO}에게`, `${FAMILY ? 400 : 700} ${24 * k * HS}px ${LETTER_FACE}`, GOLD, 58);
+    for (const l of lines) { if (l) line(l, `400 ${25 * k * HS}px ${LETTER_FACE}`, CREAM, 46); else y += 22 * k; }
     y += 18 * k;
-    if (FROM) line(`${FROM} 드림`, `400 ${20 * k}px ${SERIF_KO}`, MUTED, 46);
+    if (FROM) line(`${FROM} 드림`, `400 ${20 * k * HS}px ${LETTER_FACE}`, MUTED, 46);
     ctx.globalAlpha = 1;
   }
 
