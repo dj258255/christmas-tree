@@ -119,13 +119,13 @@ print("Merry Christmas")`;
 you = "세상에서 제일 예쁜 사람"
 me = "그런 너를 좋아하는 사람"
 
-def our_year():
+def our_days():
     love = 0
-    for day in range(365):
+    for day in days_with(you):
         love += 1  # 매일 조금씩 더
     return love
 
-tree = grow(our_year())
+tree = grow(our_days())
 tree.light_up()
 
 print("메리 크리스마스,", you)`;
@@ -167,12 +167,11 @@ ${TO} 사랑해.
   ];
 
   const LETTER_LOVE = [       // 편지 버전의 마지막 글. 빈 줄('')은 문단 간격
-    '코드 한 줄 한 줄이 모여 트리가 된 것처럼',
-    '너와 보낸 하루하루가 모여',
-    '나의 가장 따뜻한 겨울이 됐어.',
+    '어떻게, 언제, 어디서부터인지도 모르게',
+    '너를 좋아하게 됐어.',
     '',
     '표현은 서툴러도 마음만은 늘 진심이야.',
-    '올해도 내 곁에 있어 줘서 고마워.',
+    '내 곁에 와 줘서 고마워.',
   ];
 
   const LETTER_CARD = [       // 카드 버전의 마지막 글
