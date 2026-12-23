@@ -97,6 +97,8 @@
   const AT_TREE = /\/secret-tree\/?(index\.html)?$/.test(location.pathname);              // /secret-tree 경로로 열었는가: 편지 버전을 주소 매개변수 없이 연다
   const CARD = !FAMILY && qs.has('card');                                                  // 카드 버전: 기본 버전의 모습 그대로, 끝에 짧은 인사만 붙는다
   const TO = FAMILY || (CARD ? qs.get('n') || '너' : qs.get('to') || (AT_TREE ? String.fromCharCode(...[13243, 17999].map((v) => v ^ 65535)) : '')).trim().slice(0, 12);
+  const PINK = !!TO && !FAMILY && !CARD;   // 편지 버전은 트리가 핑크빛으로 물든다
+  const HAND = !!FAMILY || PINK;                  // 손글씨 편지 형태로 써 내려가는 버전
   const FROM = (qs.get('from') || '범수').trim().slice(0, 12);
 
   const CODE_PLAIN = `# christmas.py
@@ -114,21 +116,17 @@ lights.on()
 snow.fall(slowly=True)
 print("Merry Christmas")`;
 
-  const CODE_LETTER = `# christmas.py · ${TO}에게
+  // 편지 버전도 코드가 아니라 손글씨 편지를 써 내려간다
+  const CODE_LETTER = `${TO}에게
 
-you = "세상에서 제일 예쁜 사람"
-me = "그런 너를 좋아하는 사람"
+어떻게, 언제, 어디서부터인지도
+모르게 너를 좋아하게 됐어.
 
-def our_days():
-    love = 0
-    for day in days_with(you):
-        love += 1  # 매일 조금씩 더
-    return love
+표현은 서툴러도
+마음만은 늘 진심이야.
 
-tree = grow(our_days())
-tree.light_up()
-
-print("메리 크리스마스,", you)`;
+내 곁에 와 줘서 고마워.
+메리 크리스마스.`;
 
   const CODE_CARD = `# christmas.py
 
@@ -167,11 +165,10 @@ ${TO} 사랑해.
   ];
 
   const LETTER_LOVE = [       // 편지 버전의 마지막 글. 빈 줄('')은 문단 간격
-    '어떻게, 언제, 어디서부터인지도 모르게',
-    '너를 좋아하게 됐어.',
+    '이 트리의 불빛만큼',
+    '너를 생각한 밤이 많았어.',
     '',
-    '표현은 서툴러도 마음만은 늘 진심이야.',
-    '내 곁에 와 줘서 고마워.',
+    '올겨울은 나랑 따뜻하게 보내자.',
   ];
 
   const LETTER_CARD = [       // 카드 버전의 마지막 글
@@ -236,9 +233,9 @@ ${TO} 사랑해.
     TYPE_END = t;
   })();
 
-  const CMD = FAMILY ? '마음을 담아 보냅니다' : 'python christmas.py';   // 가족 버전은 실행 명령 대신 편지를 부치는 한 줄
-  const ED_LABEL = FAMILY ? '크리스마스 편지' : 'christmas.py';
-  if (FAMILY) document.title = '메리 크리스마스';
+  const CMD = HAND ? '마음을 담아 보냅니다' : 'python christmas.py';   // 가족 버전은 실행 명령 대신 편지를 부치는 한 줄
+  const ED_LABEL = HAND ? '크리스마스 편지' : 'christmas.py';
+  if (HAND) document.title = '메리 크리스마스';
   const cmdTimes = [];
   let ct = TYPE_END + 0.6;
   for (let i = 0; i < CMD.length; i++) { cmdTimes.push(ct); ct += (0.05 + rng() * 0.04) / TYPE_SPEED; }
@@ -456,9 +453,8 @@ ${TO} 사랑해.
   const MONO = '"JetBrains Mono","Nanum Gothic Coding","D2Coding",Menlo,monospace';
   const SERIF_KO = '"Gowun Batang","Apple SD Gothic Neo","Malgun Gothic",serif';
   const HAND_KO = '"Nanum Pen Script","Gowun Batang","Apple SD Gothic Neo",serif';   // 가족 버전의 손글씨
-  const LETTER_FACE = FAMILY ? HAND_KO : SERIF_KO, HS = FAMILY ? 1.75 : 1, LH = FAMILY ? 58 : 46;              // 손글씨는 같은 크기에서 작게 보여 키워 쓴다
+  const LETTER_FACE = HAND ? HAND_KO : SERIF_KO, HS = HAND ? 1.75 : 1, LH = HAND ? 58 : 46;              // 손글씨는 같은 크기에서 작게 보여 키워 쓴다
   const SERIF_EN = '"Cormorant Garamond","Gowun Batang",Georgia,serif';
-  const PINK = !!TO && !FAMILY && !CARD;                   // 편지 버전은 트리가 핑크빛으로 물든다. 가족 버전은 기본 버전의 초록·빨강·금빛 그대로
   const CREAM = '#f1e7d0', MUTED = '#86988e', GOLD = '#d9b871', MINT = PINK ? '#f2a9c0' : '#8fd3b0', ROSE = '#d98890', BG = '#07100d';
 
   function clamp(v, a = 0, b = 1) { return Math.min(b, Math.max(a, v)); }
@@ -468,13 +464,13 @@ ${TO} 사랑해.
   // 글꼴이 내려온 뒤에 재야 조판이 맞는다. 쓰일 글자를 알려 줘서 필요한 조각만 받는다
   const GARLAND_TEXT = 'Merry Christmas · ';
   const FLOOR_TEXT = 'We wish you a merry Christmas · and a happy new year · ';
-  const allText = CODE + LETTER.join('') + TO + FROM + '에게드림' + (FAMILY ? CMD + ED_LABEL + NAME + '님께' : '');
+  const allText = CODE + LETTER.join('') + TO + FROM + '에게드림' + (HAND ? CMD + ED_LABEL + NAME + '님께' : '');
   if (document.fonts && document.fonts.load) {
     await Promise.race([
       Promise.all([
         document.fonts.load('400 22px "JetBrains Mono"', allText), document.fonts.load('500 22px "JetBrains Mono"', allText),
         document.fonts.load('400 22px "Nanum Gothic Coding"', allText), document.fonts.load('700 22px "Nanum Gothic Coding"', allText),
-        FAMILY ? document.fonts.load('400 30px "Nanum Pen Script"', allText) : null,
+        HAND ? document.fonts.load('400 30px "Nanum Pen Script"', allText) : null,
         document.fonts.load('400 25px "Gowun Batang"', allText), document.fonts.load('700 24px "Gowun Batang"', allText),
         document.fonts.load('italic 400 104px "Cormorant Garamond"', GARLAND_TEXT + FLOOR_TEXT),
         document.fonts.load('italic 500 88px "Cormorant Garamond"', GARLAND_TEXT + FLOOR_TEXT),
@@ -489,10 +485,10 @@ ${TO} 사랑해.
   {
     const re = /(#[^\n]*)|("(?:\\.|[^"\\])*")|(\d+(?:\.\d+)?)|([A-Za-z_]\w*)|(\s+)|(.)/gy;
     let m;
-    if (FAMILY) {                                  // 편지: 낱말마다 색을 돌려 쓴다. 이름은 금빛, 고마워·사랑해는 붉은빛
+    if (HAND) {                                  // 편지: 낱말마다 색을 돌려 쓴다. 이름은 금빛, 고마워·사랑해는 붉은빛
       const wre = /(\S+)|(\s+)/gy, cycle = ['kw', 'id', 'kw', 'id', 'kw', 'str'];
       let wi = 0;
-      while ((m = wre.exec(CODE))) tokens.push({ text: m[0], cls: m[2] ? 'ws' : m[0].includes(TO) || (NAME && m[0].includes(NAME)) ? 'str' : /사랑|고마/.test(m[0]) ? 'num' : cycle[wi++ % cycle.length], index: m.index });
+      while ((m = wre.exec(CODE))) tokens.push({ text: m[0], cls: m[2] ? 'ws' : m[0].includes(TO) || (NAME && m[0].includes(NAME)) ? 'str' : /사랑|고마|좋아/.test(m[0]) ? 'num' : cycle[wi++ % cycle.length], index: m.index });
     } else while ((m = re.exec(CODE))) {
       const cls = m[1] ? 'com' : m[2] ? 'str' : m[3] ? 'num' : m[4] ? (KEYWORDS.has(m[4]) ? 'kw' : 'id') : m[5] ? 'ws' : 'pun';
       tokens.push({ text: m[0], cls, index: m.index });
@@ -500,7 +496,7 @@ ${TO} 사랑해.
   }
   const SYN = { com: MUTED, str: GOLD, num: ROSE, kw: MINT, id: CREAM, pun: '#aab8ad' };
   const syn = new Array(CODE.length).fill(CREAM);
-  for (const tk of tokens) if (tk.cls !== 'ws') for (let i = 0; i < tk.text.length; i++) syn[tk.index + i] = FAMILY ? (tk.text.includes(TO) || (NAME && tk.text.includes(NAME)) ? GOLD : CREAM) : SYN[tk.cls];   // 편지지 위에서는 이름만 금빛
+  for (const tk of tokens) if (tk.cls !== 'ws') for (let i = 0; i < tk.text.length; i++) syn[tk.index + i] = HAND ? (tk.text.includes(TO) || (NAME && tk.text.includes(NAME)) ? GOLD : CREAM) : SYN[tk.cls];   // 편지지 위에서는 이름만 금빛
 
   // ── 글자 아틀라스: 쓰이는 글자를 한 장의 텍스처에 모아 둔다 ──────────
   const ATLAS = 2048, CELL = 128, GLYPH_PX = 88, GRID = ATLAS / CELL, QUAD = CELL / GLYPH_PX;
@@ -699,7 +695,7 @@ ${TO} 사랑해.
     }
     // 선물 상자: 몸통, 살짝 더 큰 뚜껑, 십자로 두른 리본, 위에 묶은 매듭. 포장지 무늬는 상자마다 다른 글자로 찍는다
     const BC = PINK ? { r: '#ee6f9f', g: '#d04a80', i: '#f6e9da', y: '#f9a8c4' } : { r: '#d0405a', g: '#3aa878', i: '#f6e9da', y: '#e2b866' };
-    const BOXES = [], bx = mulberry32(909), tones = [BC.r, BC.g, BC.i, BC.y, BC.r, BC.i, BC.g], PATTERNS = PINK ? ['♥', '+', '•', 'x', '~', 'o'] : ['+', '•', 'x', '/', '~', 'o'], WORDS = PINK ? ['love', 'you', 'dear', 'xoxo', 'mine', 'kiss'] : FAMILY ? ['love', 'home', 'thanks', 'hug', 'warm', 'joy'] : ['gift', 'joy', 'noel', 'xmas', 'merry', 'star'];
+    const BOXES = [], bx = mulberry32(909), tones = [BC.r, BC.g, BC.i, BC.y, BC.r, BC.i, BC.g], PATTERNS = PINK ? ['♥', '+', '•', 'x', '~', 'o'] : ['+', '•', 'x', '/', '~', 'o'], WORDS = PINK ? ['love', 'you', 'dear', 'xoxo', 'mine', 'kiss'] : HAND ? ['love', 'home', 'thanks', 'hug', 'warm', 'joy'] : ['gift', 'joy', 'noel', 'xmas', 'merry', 'star'];
     for (let k = 0; k < 7; k++) {                     // 안쪽 줄: 큰 상자. 그 위에 작은 상자를 얹고, 몇 개는 한 단 더 올린다
       const a = (k / 7) * Math.PI * 2 + 0.5 + (bx() - 0.5) * 0.2, r = 3.35 + bx() * 0.3, s = 1.05 + bx() * 0.4;
       BOXES.push([a, r, s, tones[k], 0]);
@@ -1772,8 +1768,8 @@ ${TO} 사랑해.
   // ── 2D 겹: 코드 에디터와 마지막 글 ─────────────────────────────────
   const ui = $('ui'), ctx = ui.getContext('2d');
   let base = 1;                                   // 논리 좌표 → 실제 픽셀 배율
-  const E = { font: FAMILY ? 42 : 22, lh: FAMILY ? 54 : 38, gutter: 62, head: 58 };
-  const ED_FACE = FAMILY ? HAND_KO : MONO;        // 가족 버전의 편지는 손글씨로 쓴다
+  const E = { font: HAND ? 42 : 22, lh: HAND ? 54 : 38, gutter: 62, head: 58 };
+  const ED_FACE = HAND ? HAND_KO : MONO;        // 가족 버전의 편지는 손글씨로 쓴다
   let L = null, ED = null, LT = null;
 
   // 코드 조판: Pretext가 줄 폭에 맞춰 접어 준다 (좁은 화면에서도 글씨를 줄이지 않는다)
@@ -1826,13 +1822,13 @@ ${TO} 사랑해.
     const scale = portrait ? sw / 1080 : sh / 1080, W = sw / scale, H = sh / scale;
     let tree, tree2;
     if (!portrait) {
-      const x = Math.max(70, W * (FAMILY ? 0.125 : 0.085)), edX = FAMILY ? x - E.gutter + 8 : x;   // 가족 편지는 조금 더 오른쪽에. 줄 번호 자리가 없으니 그만큼 당겨 마지막 글과 왼쪽 끝을 맞춘다
+      const x = Math.max(70, W * (HAND ? 0.125 : 0.085)), edX = HAND ? x - E.gutter + 8 : x;   // 가족 편지는 조금 더 오른쪽에. 줄 번호 자리가 없으니 그만큼 당겨 마지막 글과 왼쪽 끝을 맞춘다
       ED = layoutEditor(Math.max(380, W * 0.4 - E.gutter));
       LT = layoutLetter(Math.max(420, W * 0.36));
       L = { W, H, portrait, ed: { x: edX, y: H / 2 - ED.height / 2, k: 1 }, letter: { x, cy: H / 2, k: 1, align: 'left' } };
       tree = tree2 = { cx: 0.67, cy: 0.515, fh: 0.86, fw: 0.56 };
     } else {
-      const k = FAMILY ? 1.45 : H > 2100 ? 1.8 : 1.55, LK = FAMILY ? 1.5 : 1.75, edY = 120 + (H - 1800) * 0.08, bottom = H * 0.93;   // 휴대폰에서는 글자를 크게: k는 타이핑 글, LK는 마지막 글
+      const k = HAND ? 1.45 : H > 2100 ? 1.8 : 1.55, LK = HAND ? 1.5 : 1.75, edY = 120 + (H - 1800) * 0.08, bottom = H * 0.93;   // 휴대폰에서는 글자를 크게: k는 타이핑 글, LK는 마지막 글
       ED = layoutEditor((W - 84 - 80) / k - E.gutter);
       LT = layoutLetter((W - 110) / LK);
       const box = (top) => { const span = Math.max(H * 0.4, bottom - top); return { cx: 0.5, cy: (bottom - span / 2) / H, fh: span / H, fw: 1.12 }; };
@@ -1879,8 +1875,8 @@ ${TO} 사랑해.
 
     ctx.font = `400 13px ${MONO}`; ctx.textAlign = 'left';
     ctx.fillStyle = MUTED;
-    if (FAMILY) ctx.font = `400 36px ${HAND_KO}`;
-    ctx.fillText(ED_LABEL, E.gutter, FAMILY ? 8 : 14);
+    if (HAND) ctx.font = `400 36px ${HAND_KO}`;
+    ctx.fillText(ED_LABEL, E.gutter, HAND ? 8 : 14);
     ctx.fillStyle = 'rgba(241,231,208,0.14)';
     ctx.fillRect(E.gutter, 34, 555, 1);
 
@@ -1896,7 +1892,7 @@ ${TO} 사랑해.
 
     ctx.font = `400 13px ${MONO}`; ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(134,152,142,0.55)';
-    if (!FAMILY) for (let i = 0; i <= curLine && i < lineRow.length; i++) ctx.fillText(String(i + 1), E.gutter - 26, ly(lineRow[i]) + 1);   // 편지에는 줄 번호가 없다
+    if (!HAND) for (let i = 0; i <= curLine && i < lineRow.length; i++) ctx.fillText(String(i + 1), E.gutter - 26, ly(lineRow[i]) + 1);   // 편지에는 줄 번호가 없다
 
     ctx.font = `400 ${E.font}px ${ED_FACE}`; ctx.textAlign = 'left';
     for (let i = 0; i < n; i++) {
@@ -1918,13 +1914,13 @@ ${TO} 사랑해.
       const ty = E.head + rows * E.lh + 40;
       ctx.globalAlpha = alpha * clamp((t - (CMD_START - 0.6)) / 0.4);
       ctx.font = `400 ${E.font - 3}px ${ED_FACE}`; ctx.textAlign = 'left';
-      ctx.fillStyle = GOLD; ctx.fillText(FAMILY ? '✦' : '$', E.gutter, ty);
+      ctx.fillStyle = GOLD; ctx.fillText(HAND ? '✦' : '$', E.gutter, ty);
       let cn = 0;
       while (cn < cmdTimes.length && cmdTimes[cn] <= t) cn++;
-      ctx.fillStyle = CREAM; ctx.fillText(CMD.slice(0, cn), E.gutter + (FAMILY ? 46 : 24), ty);
+      ctx.fillStyle = CREAM; ctx.fillText(CMD.slice(0, cn), E.gutter + (HAND ? 46 : 24), ty);
       if (t < CMD_ENTER) {
         const idle = t - (cn ? cmdTimes[cn - 1] : CMD_START - 0.3);
-        if (idle < 0.3 || idle % 1.1 < 0.6) ctx.fillRect(E.gutter + (FAMILY ? 46 : 24) + ctx.measureText(CMD.slice(0, cn)).width + 2, ty - 11, 1.5, 22);
+        if (idle < 0.3 || idle % 1.1 < 0.6) ctx.fillRect(E.gutter + (HAND ? 46 : 24) + ctx.measureText(CMD.slice(0, cn)).width + 2, ty - 11, 1.5, 22);
       }
     }
     ctx.restore();
@@ -1992,7 +1988,7 @@ ${TO} 사랑해.
       if (a > 0) { ctx.globalAlpha = a; ctx.font = font; ctx.fillStyle = color; ctx.fillText(text, x, y + (h * k) / 2 + rise(a)); }
       appear += 1.6; y += h * k;
     };
-    line(`${TO}에게`, `${FAMILY ? 400 : 700} ${24 * k * HS}px ${LETTER_FACE}`, GOLD, 58);
+    line(`${TO}에게`, `${HAND ? 400 : 700} ${24 * k * HS}px ${LETTER_FACE}`, GOLD, 58);
     for (const l of lines) { if (l) line(l, `400 ${25 * k * HS}px ${LETTER_FACE}`, CREAM, LH); else y += 22 * k; }
     y += 18 * k;
     if (FROM) line(`${FROM} 드림`, `400 ${20 * k * HS}px ${LETTER_FACE}`, MUTED, LH);
