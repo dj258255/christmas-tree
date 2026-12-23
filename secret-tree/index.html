@@ -88,14 +88,15 @@
   import { prepare, prepareWithSegments, layout, layoutWithLines, layoutNextLineRange, materializeLineRange, measureNaturalWidth } from 'pretext';
 
   // ════════════════════════════════════════════════════════════════
-  // 0. 내용: 주소에 ?to=이름 이 붙으면 편지 버전, /family 로 열면 가족 버전, /secret-tree 로 열면 카드 버전, 없으면 기본 버전
+  // 0. 내용: 주소에 ?to=이름 이 붙으면 편지 버전, /family 로 열면 가족 버전, /secret-tree 로 열면 매개변수 없는 편지 버전, 없으면 기본 버전
   // ════════════════════════════════════════════════════════════════
   const qs = new URLSearchParams(location.search);
   const AT_FAMILY = /\/family\/?(index\.html)?$/.test(location.pathname);                  // /family 경로로 열었는가
   const FAMILY = (qs.get('family') || (AT_FAMILY ? '엄마' : '')).trim().slice(0, 12);        // 가족 버전에서 부르는 이름. ?family=아빠 처럼 바꿀 수 있다
   const NAME = !FAMILY ? '' : (qs.has('name') ? qs.get('name') : AT_FAMILY ? '문선희' : '').trim().slice(0, 12);   // 덧붙이는 성함. ?name= 으로 바꾸거나 비울 수 있다
-  const CARD = !FAMILY && (/\/secret-tree\/?(index\.html)?$/.test(location.pathname) || qs.has('card'));   // 카드 버전: 기본 버전의 모습 그대로, 끝에 짧은 인사만 붙는다
-  const TO = FAMILY || (CARD ? qs.get('n') || '너' : qs.get('to') || '').trim().slice(0, 12);
+  const AT_TREE = /\/secret-tree\/?(index\.html)?$/.test(location.pathname);              // /secret-tree 경로로 열었는가: 편지 버전을 주소 매개변수 없이 연다
+  const CARD = !FAMILY && qs.has('card');                                                  // 카드 버전: 기본 버전의 모습 그대로, 끝에 짧은 인사만 붙는다
+  const TO = FAMILY || (CARD ? qs.get('n') || '너' : qs.get('to') || (AT_TREE ? String.fromCharCode(...[13243, 17999].map((v) => v ^ 65535)) : '')).trim().slice(0, 12);
   const FROM = (qs.get('from') || '범수').trim().slice(0, 12);
 
   const CODE_PLAIN = `# christmas.py
@@ -170,6 +171,7 @@ ${TO} 사랑해.
     '너와 보낸 하루하루가 모여',
     '나의 가장 따뜻한 겨울이 됐어.',
     '',
+    '표현은 서툴러도 마음만은 늘 진심이야.',
     '올해도 내 곁에 있어 줘서 고마워.',
   ];
 
