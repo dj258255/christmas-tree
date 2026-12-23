@@ -98,6 +98,8 @@
   const CARD = !FAMILY && qs.has('card');                                                  // 카드 버전: 기본 버전의 모습 그대로, 끝에 짧은 인사만 붙는다
   const TO = FAMILY || (CARD ? qs.get('n') || '너' : qs.get('to') || (AT_TREE ? String.fromCharCode(...[13243, 17999].map((v) => v ^ 65535)) : '')).trim().slice(0, 12);
   const PINK = !!TO && !FAMILY && !CARD;   // 편지 버전은 트리가 핑크빛으로 물든다
+  const lastCode = TO ? TO.charCodeAt(TO.length - 1) : 0;
+  const DEAR = TO + (PINK && lastCode >= 0xac00 && lastCode <= 0xd7a3 && (lastCode - 0xac00) % 28 ? '이' : '');   // 받침으로 끝나는 이름은 '이'를 붙여 부른다
   const HAND = !!FAMILY || PINK;                  // 손글씨 편지 형태로 써 내려가는 버전
   const FROM = (qs.get('from') || '범수').trim().slice(0, 12);
 
@@ -117,7 +119,7 @@ snow.fall(slowly=True)
 print("Merry Christmas")`;
 
   // 편지 버전도 코드가 아니라 손글씨 편지를 써 내려간다
-  const CODE_LETTER = `${TO}에게
+  const CODE_LETTER = `${DEAR}에게
 
 어떻게, 언제, 어디서부터인지도
 모르게 너를 좋아하게 됐어.
@@ -1988,7 +1990,7 @@ ${TO} 사랑해.
       if (a > 0) { ctx.globalAlpha = a; ctx.font = font; ctx.fillStyle = color; ctx.fillText(text, x, y + (h * k) / 2 + rise(a)); }
       appear += 1.6; y += h * k;
     };
-    line(`${TO}에게`, `${HAND ? 400 : 700} ${24 * k * HS}px ${LETTER_FACE}`, GOLD, 58);
+    line(`${DEAR}에게`, `${HAND ? 400 : 700} ${24 * k * HS}px ${LETTER_FACE}`, GOLD, 58);
     for (const l of lines) { if (l) line(l, `400 ${25 * k * HS}px ${LETTER_FACE}`, CREAM, LH); else y += 22 * k; }
     y += 18 * k;
     if (FROM) line(`${FROM} 드림`, `400 ${20 * k * HS}px ${LETTER_FACE}`, MUTED, LH);
