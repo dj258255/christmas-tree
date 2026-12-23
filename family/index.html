@@ -88,13 +88,14 @@
   import { prepare, prepareWithSegments, layout, layoutWithLines, layoutNextLineRange, materializeLineRange, measureNaturalWidth } from 'pretext';
 
   // ════════════════════════════════════════════════════════════════
-  // 0. 내용: 주소에 ?to=이름 이 붙으면 편지 버전, /family 로 열면 가족 버전, 없으면 기본 버전
+  // 0. 내용: 주소에 ?to=이름 이 붙으면 편지 버전, /family 로 열면 가족 버전, /secret-tree 로 열면 카드 버전, 없으면 기본 버전
   // ════════════════════════════════════════════════════════════════
   const qs = new URLSearchParams(location.search);
   const AT_FAMILY = /\/family\/?(index\.html)?$/.test(location.pathname);                  // /family 경로로 열었는가
   const FAMILY = (qs.get('family') || (AT_FAMILY ? '엄마' : '')).trim().slice(0, 12);        // 가족 버전에서 부르는 이름. ?family=아빠 처럼 바꿀 수 있다
   const NAME = !FAMILY ? '' : (qs.has('name') ? qs.get('name') : AT_FAMILY ? '문선희' : '').trim().slice(0, 12);   // 덧붙이는 성함. ?name= 으로 바꾸거나 비울 수 있다
-  const TO = FAMILY || (qs.get('to') || '').trim().slice(0, 12);
+  const CARD = !FAMILY && (/\/secret-tree\/?(index\.html)?$/.test(location.pathname) || qs.has('card'));   // 카드 버전: 기본 버전의 모습 그대로, 끝에 짧은 인사만 붙는다
+  const TO = FAMILY || (CARD ? qs.get('n') || '너' : qs.get('to') || '').trim().slice(0, 12);
   const FROM = (qs.get('from') || '범수').trim().slice(0, 12);
 
   const CODE_PLAIN = `# christmas.py
@@ -128,6 +129,19 @@ tree.light_up()
 
 print("메리 크리스마스,", you)`;
 
+  const CODE_CARD = `# christmas.py
+
+def this_year():
+    days = []
+    for day in range(365):
+        days.append("좋은 하루")  # 덕분에
+    return days
+
+tree = grow(this_year())
+tree.light_up()
+
+print("메리 크리스마스")`;
+
   // 가족 버전은 코드가 아니라 편지를 한 글자씩 써 내려가고, 그 글자들이 트리가 된다
   const CODE_FAMILY = `${NAME ? `사랑하는 ${TO}, ${NAME} 님께` : `사랑하는 ${TO}에게`}
 
@@ -159,8 +173,16 @@ ${TO} 사랑해.
     '올해도 내 곁에 있어 줘서 고마워.',
   ];
 
-  const LETTER = FAMILY ? LETTER_FAMILY : LETTER_LOVE;
-  const CODE = FAMILY ? CODE_FAMILY : TO ? CODE_LETTER : CODE_PLAIN;
+  const LETTER_CARD = [       // 카드 버전의 마지막 글
+    '하루하루가 모여 트리가 된 것처럼',
+    '올해는 좋은 날이 참 많았어.',
+    '',
+    '다 네 덕분이야. 고마워.',
+    '따뜻한 겨울 보내.',
+  ];
+
+  const LETTER = FAMILY ? LETTER_FAMILY : CARD ? LETTER_CARD : LETTER_LOVE;
+  const CODE = FAMILY ? CODE_FAMILY : CARD ? CODE_CARD : TO ? CODE_LETTER : CODE_PLAIN;
 
   // ════════════════════════════════════════════════════════════════
   // 1. 시각표: 무엇이 언제 일어나는가
@@ -435,7 +457,7 @@ ${TO} 사랑해.
   const HAND_KO = '"Nanum Pen Script","Gowun Batang","Apple SD Gothic Neo",serif';   // 가족 버전의 손글씨
   const LETTER_FACE = FAMILY ? HAND_KO : SERIF_KO, HS = FAMILY ? 1.75 : 1, LH = FAMILY ? 58 : 46;              // 손글씨는 같은 크기에서 작게 보여 키워 쓴다
   const SERIF_EN = '"Cormorant Garamond","Gowun Batang",Georgia,serif';
-  const PINK = !!TO && !FAMILY;                   // 편지 버전은 트리가 핑크빛으로 물든다. 가족 버전은 기본 버전의 초록·빨강·금빛 그대로
+  const PINK = !!TO && !FAMILY && !CARD;                   // 편지 버전은 트리가 핑크빛으로 물든다. 가족 버전은 기본 버전의 초록·빨강·금빛 그대로
   const CREAM = '#f1e7d0', MUTED = '#86988e', GOLD = '#d9b871', MINT = PINK ? '#f2a9c0' : '#8fd3b0', ROSE = '#d98890', BG = '#07100d';
 
   function clamp(v, a = 0, b = 1) { return Math.min(b, Math.max(a, v)); }
